@@ -22,9 +22,9 @@ spec:
         resources:
           limits:
             memory: 128Mi
-            cpu: 0.3
+            cpu: "300m"
           requests:
             memory: 64Mi
-            cpu: 0.1
+            cpu: "100m"
         ports:
         - containerPort: 80
