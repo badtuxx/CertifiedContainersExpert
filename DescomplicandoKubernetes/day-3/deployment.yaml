@@ -11,10 +11,11 @@ spec:
     matchLabels:
       app: nginx-deployment
   strategy: 
-    type: RollingUpdate # informa ao Kubernetes a estratégia de atualização será do tipo Rolling Update de acordo com os parâmetros abaixo
-    rollingUpdate:
-      maxSurge: 1 #quantidade máxima de pods extras durante a atualização
-      maxUnavailable: 1 #1 pod indisponível durante a atualização
+    #type: RollingUpdate # informa ao Kubernetes a estratégia de atualização será do tipo Rolling Update de acordo com os parâmetros abaixo
+    #rollingUpdate:
+      #maxSurge: 1 #quantidade máxima de pods extras durante a atualização
+      #maxUnavailable: 1 #1 pod indisponível durante a atualização
+    type: Recreate # neste type a estrategia é de recriar os pods TODOS de uma vez só. sem mais opçoes de paramentos
   template: # template describes the pods that will be created
     metadata:
       labels:
