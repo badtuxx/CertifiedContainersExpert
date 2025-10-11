@@ -10,7 +10,11 @@ spec:
   selector:
     matchLabels:
       app: nginx-deployment
-  strategy: {}
+  strategy: 
+    type: RollingUpdate # informa ao Kubernetes a estratégia de atualização será do tipo Rolling Update de acordo com os parâmetros abaixo
+    rollingUpdate:
+      maxSurge: 1 #quantidade máxima de pods extras durante a atualização
+      maxUnavailable: 1 #1 pod indisponível durante a atualização
   template: # template describes the pods that will be created
     metadata:
       labels:
@@ -18,7 +22,7 @@ spec:
     spec:
       containers:
       - name: nginx
-        image: nginx:1.16.0
+        image: nginx:1.15.0
         resources:
           limits:
             memory: 128Mi
