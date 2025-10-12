@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: nginx-deployment
+  name: nginx-deployment
+  namespace: giropops
+spec:
+  replicas: 10
+  selector:
+    matchLabels:
+      app: nginx-deployment
+  strategy: 
+    #type: RollingUpdate # informa ao Kubernetes a estratégia de atualização será do tipo Rolling Update de acordo com os parâmetros abaixo
+    #rollingUpdate:
+      #maxSurge: 1 #quantidade máxima de pods extras durante a atualização
+      #maxUnavailable: 1 #1 pod indisponível durante a atualização
+    type: Recreate # neste type a estrategia é de recriar os pods TODOS de uma vez só. sem mais opçoes de paramentos
+  template: # template describes the pods that will be created
+    metadata:
+      labels:
+        app: nginx-deployment
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:1.15.0
+        resources:
+          limits:
+            memory: 128Mi
+            cpu: "300m"
+          requests:
+            memory: 64Mi
+            cpu: "100m"
+        ports:
+        - containerPort: 80
