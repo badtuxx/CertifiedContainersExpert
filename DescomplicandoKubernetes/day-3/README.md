@@ -204,7 +204,7 @@ nginx-deployment-78cd4b8fd-r4zk8   1/1     Running   0          5s
 Para verificar os Pods que o Deployment está gerenciando nós precisamos executar o seguinte comando:
 
 ```bash
-kubectl get pods -l app=nginx
+kubectl get pods -l app=nginx-deployment
 ```
 
 O resultado será o seguinte:
@@ -216,7 +216,7 @@ nginx-deployment-78cd4b8fd-kn4v8   1/1     Running   0          44s
 nginx-deployment-78cd4b8fd-xqn5g   1/1     Running   0          44s
 ```
 
-Isso acontece porque o seletor do Deployment é **app: nginx** e as labels dos Pods que o Deployment está gerenciando são **app: nginx**, lembra que definimos isso no template do Deployment?
+Isso acontece porque o seletor do Deployment é **app: nginx-deployment** e as labels dos Pods que o Deployment está gerenciando são **app: nginx-deployment**, lembra que definimos isso no template do Deployment?
 
 &nbsp;
 
@@ -225,7 +225,7 @@ Isso acontece porque o seletor do Deployment é **app: nginx** e as labels dos P
 Caso eu queria listar os ReplicaSets que o Deployment está gerenciando eu posso executar o seguinte comando:
 
 ```bash
-kubectl get replicasets -l app=nginx
+kubectl get replicasets -l app=nginx-deployment
 ```
 
 O resultado será o seguinte:
@@ -600,7 +600,7 @@ deployment.apps/nginx-deployment configured
 Vamos verificar se as alterações foram aplicadas no Deployment:
 
 ```bash
-kubectl describe deployment nginx-deployment
+kubectl describe deployment -n nginx-deployment
 ```
 
 Na saída do comando, podemos ver que as linhas onde estão as configurações de atualização do Deployment foram alteradas:
