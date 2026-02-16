@@ -206,6 +206,20 @@ Para ver a lista completa de provisionadores, consulte a documentação do Kuber
 
 &nbsp;
 
+Vamos criar um `Storage Class` padrão (caso ainda não tenha) para o nosso cluster Kubernetes no kind.
+
+```bash
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: giropops
+provisioner: kubernetes.io/no-provisioner
+reclaimPolicy: Retain
+volumeBindingMode: WaitForFirstConsumer
+```
+
+&nbsp;
+
 Para você ver os `Storage Classes` disponíveis no seu cluster, basta executar o seguinte comando:
 
 ```bash
@@ -223,7 +237,7 @@ standard (default)   rancher.io/local-path   Delete          WaitForFirstConsume
 
 Como você pode ver, no Kind, o provisionador padrão é o `rancher.io/local-path`, que cria volumes PersistentVolume no diretório do host.
 
-Já no EKS, o provisionador padrão é o `kubernetes.io/aws-ebs`, que cria volumes PersistentVolume no EBS da AWS.
+Já no EKS, o provisionador padrão é o `kubernetes.io/aws-ebs`, que cria volumes PersistentVolume no EBS da AWS. A saída seria parecida com essa:
 
 ```bash
 NAME            PROVISIONER             RECLAIMPOLICY   VOLUMEBINDINGMODE      ALLOWVOLUMEEXPANSION   AGE
@@ -260,14 +274,14 @@ Uma coisa que podemos ver é que o nosso `Storage Class` está com a opção `Is
 
 &nbsp;
 
-Vamos criar um novo `Storage Class` para o nosso cluster Kubernetes no kind, com o nome "local-storage", e vamos definir o provisionador como "kubernetes.io/host-path", que cria volumes PersistentVolume no diretório do host.
+Agora vamos criar um novo `Storage Class` para o nosso cluster Kubernetes no kind, com o nome "local-storage", e vamos definir o provisionador como "kubernetes.io/host-path", que cria volumes PersistentVolume no diretório do host. Crie um arquivo `storageclass-local-path.yaml` e adicione o seguinte conteúdo:
 
 ```bash
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
-  name: giropops
-provisioner: kubernetes.io/no-provisioner
+  name: local-storage
+provisioner: kubernetes.io/host-path
 reclaimPolicy: Retain
 volumeBindingMode: WaitForFirstConsumer
 ```
@@ -275,33 +289,34 @@ volumeBindingMode: WaitForFirstConsumer
 &nbsp;
 
 ```bash
-kubectl apply -f storageclass.yaml
+kubectl apply -f storageclass-local-path.yaml
 ```
 
 &nbsp;
+
 
 ```bash
-storageclass.storage.k8s.io/giropops created
+local-path.storage.k8s.io/local-storage created
 ```
 
 &nbsp;
 
-Pronto! Agora nós temos um novo `Storage Class` criado no nosso cluster Kubernetes no kind, com o nome "giropops", e com o provisionador "kubernetes.io/no-provisioner", que cria volumes PersistentVolume no diretório do host.
+Pronto! Agora nós temos um novo `Storage Class` criado no nosso cluster Kubernetes no kind, com o nome "local-storage", e com o provisionador "kubernetes.io/host-path", que cria volumes PersistentVolume no diretório do host.
 
 Para saber mais detalhes sobre o `Storage Class` que criamos, execute o seguinte comando:
 
 ```bash
-kubectl describe storageclass giropops
+kubectl describe storageclass local-storage
 ```
 
 &nbsp;
 
 ```bash
-Name:            giropops
+Name:            local-storage
 IsDefaultClass:  No
-Annotations:     kubectl.kubernetes.io/last-applied-configuration={"apiVersion":"storage.k8s.io/v1","kind":"StorageClass","metadata":{"annotations":{},"name":"giropops"},"provisioner":"kubernetes.io/no-provisioner","reclaimPolicy":"Retain","volumeBindingMode":"WaitForFirstConsumer"}
+Annotations:     kubectl.kubernetes.io/last-applied-configuration={"apiVersion":"storage.k8s.io/v1","kind":"StorageClass","metadata":{"annotations":{},"name":"local-storage"},"provisioner":"kubernetes.io/host-path","reclaimPolicy":"Retain","volumeBindingMode":"WaitForFirstConsumer"}
 
-Provisioner:           kubernetes.io/no-provisioner
+Provisioner:           kubernetes.io/host-path
 Parameters:            <none>
 AllowVolumeExpansion:  <unset>
 MountOptions:          <none>
@@ -312,7 +327,42 @@ Events:                <none>
 
 &nbsp;
 
-Lembrando que criamos esse `Storage Class` com o provisionador "kubernetes.io/no-provisioner", mas você pode criar um `Storage Class` com qualquer provisionador que você quiser, como o "kubernetes.io/aws-ebs", que cria volumes PersistentVolume no EBS da AWS.
+Lembrando que criamos esse `Storage Class` com o provisionador "kubernetes.io/host-path", mas você pode criar um `Storage Class` com qualquer provisionador que você quiser, como o "kubernetes.io/aws-ebs", que cria volumes PersistentVolume no EBS da AWS.
+
+&nbsp;
+
+Vamos criar um novo `Storage Class` para o nosso cluster Kubernetes no kind, com o nome "giropops", e vamos definir o provisionador como "kubernetes.io/no-provisioner". Crie um arquivo de nome `storage-class-giropops.yaml` e adicione o seguinte:
+
+&nbsp;
+
+```bash
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: giropops
+provisioner: kubernetes.io/no-provisioner
+reclaimPolicy: Retain
+volumeBindingMode: WaitForFirstConsumer
+```
+&nbsp;
+
+```bash
+kubectl apply -f giropops.yaml
+```
+
+&nbsp;
+
+
+```bash
+local-path.storage.k8s.io/giropops created
+```
+
+Pronto! Agora nós temos um novo `Storage Class` criado no nosso cluster Kubernetes no kind, com o nome "giropops", e com o provisionador "kubernetes.io/no-provisioner", que cria volumes PersistentVolume no diretório do host.
+
+Para saber mais detalhes sobre o Storage Class que criamos, execute o seguinte comando:
+
+
+
 
 &nbsp;
 
@@ -766,6 +816,9 @@ pod/nginx-pod created
 &nbsp;
 
 Bora ver se está tudo certo com o nosso Pod.
+```bash
+kubectl get pod nginx-pod
+```
 
 ```bash
 NAME        READY   STATUS    RESTARTS   AGE

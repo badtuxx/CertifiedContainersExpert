@@ -5,8 +5,6 @@
 
 ### Conteúdo do Day-8
 
-- [Por que ?](#por-que-)
-
 
 &nbsp;
 
@@ -370,6 +368,8 @@ Agora o Kubernetes já tem acesso ao Docker Hub, e você pode usar o Kubernetes 
 
 Um coisa importante, sempre quando você precisar criar um Pod que precise utilizar uma imagem Docker privada do Docker Hub, você precisa configurar o Pod para usar o Secret que armazena as credenciais do Docker Hub, e para isso você precisa usar o campo `spec.imagePullSecrets` no arquivo YAML do Pod.
 
+Crie um arquivo `pod-imagem-privada.yaml` com o conteudo abaixo:
+
 ```yaml
 apiVersion: v1
 kind: Pod
@@ -383,10 +383,26 @@ spec:
   - name: docker-hub-secret # nome do Secret
 ```
 
-&nbsp;
-
 Perceba a utilização do campo `spec.imagePullSecrets` no arquivo YAML do Pod, e o campo `name` que define o nome do Secret que armazena as credenciais do Docker Hub. É somente isso que você precisa fazer para que o Kubernetes possa acessar o Docker Hub.
 
+Aplique o deploy e verifique seu o pod está `Running`:
+```bash
+kubectl apply -f pod-imagem-privada.yaml
+```
+A saída será algo semelhante a:
+```bash
+pod/meu-pod created
+```
+
+Verifique a criação do seu pod:
+```bash
+kubectl get pod meu-pod
+```
+A saída será algo semelhante a:
+```bash
+NAME      READY   STATUS    RESTARTS   AGE
+meu-pod   1/1     Running   0          10h
+```
 
 &nbsp;
 
@@ -411,7 +427,7 @@ No comando acima, estamos criando um certificado TLS e uma chave privada, e o ce
 Estamos usando o comando `openssl` para criar um certificado TLS auto-assinado, e para isso você precisa responder algumas perguntas, como o país, estado, cidade, etc. Você pode responder qualquer coisa, não tem problema. Esse certificado TLS auto-assinado é apenas para fins de teste, e não deve ser usado em produção. Estamos passando o parâmetro `-nodes` para que a chave privada não seja criptografada com uma senha, e o parâmetro `-days` para definir a validade do certificado TLS, que neste caso é de 365 dias. Já o parâmetro `-newkey` é usado para definir o algoritmo de criptografia da chave privada, que neste caso é o `rsa:2048`, que é um algoritmo de criptografia assimétrica que usa chaves de 2048 bits.
 
 
-Eu não quero entrar em detalhes sobre como o que é um certificado TLS e uma chave privada, mas, basicamente, um certificado TLS (Transport Layer Security) é usado para autenticar e estabelecer uma conexão segura entre duas partes, como um cliente e um servidor. Ele contém informações sobre a entidade para a qual foi emitido e a entidade que o emitiu, bem como a chave pública da entidade para a qual foi emitido.
+Eu não quero entrar em detalhes sobre o que é um certificado TLS e uma chave privada, mas, basicamente, um certificado TLS (Transport Layer Security) é usado para autenticar e estabelecer uma conexão segura entre duas partes, como um cliente e um servidor. Ele contém informações sobre a entidade para a qual foi emitido e a entidade que o emitiu, bem como a chave pública da entidade para a qual foi emitido.
 
 A chave privada, por outro lado, é usada para descriptografar a informação que foi criptografada com a chave pública. Ela deve ser mantida em segredo e nunca compartilhada, pois qualquer pessoa com acesso à chave privada pode decifrar a comunicação segura. Juntos, o certificado TLS e a chave privada formam um par de chaves que permite a autenticação e a comunicação segura entre as partes.
 
@@ -419,7 +435,7 @@ Entendido? Espero que sim, porque eu não vou entrar em mais detalhes sobre isso
 
 Agora vamos voltar o foco na criação do Secret TLS.
 
-Com o certificado TLS e a chave privada criados, vamos criar o nosso Secret, é somente para mudar um pouco, vamos criar o Secret usando o comando `kubectl apply`:
+Com o certificado TLS e a chave privada criados, vamos criar o nosso Secret, e somente para mudar um pouco, vamos criar o Secret usando o comando `kubectl create`:
 
 ```bash
 kubectl create secret tls meu-servico-web-tls-secret --cert=certificado.crt --key=chave-privada.key

@@ -600,7 +600,7 @@ deployment.apps/nginx-deployment configured
 Vamos verificar se as alterações foram aplicadas no Deployment:
 
 ```bash
-kubectl describe deployment nginx-deployment
+kubectl describe deployment -n nginx-deployment
 ```
 
 Na saída do comando, podemos ver que as linhas onde estão as configurações de atualização do Deployment foram alteradas:

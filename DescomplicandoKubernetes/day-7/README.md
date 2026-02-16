@@ -39,7 +39,7 @@
 ### O que iremos ver hoje?
 
 Hoje é dia de falar sobre dois resources muito importantes para o Kubernetes, o `StatefulSet` e o `Service`.
-Vamos mostrar como criar e administrar `StatefulSets` para que você possa criar aplicações que precisam manter a identidade do `Pod` e persistir dados em volumes locais. Caos bem comuns de uso de `StatefulSets` são bancos de dados, sistemas de mensageria e sistemas de arquivos distribuídos.
+Vamos mostrar como criar e administrar `StatefulSets` para que você possa criar aplicações que precisam manter a identidade do `Pod` e persistir dados em volumes locais. Casos bem comuns de uso de `StatefulSets` são bancos de dados, sistemas de mensageria e sistemas de arquivos distribuídos.
 
 Outra peça super importante que iremos falar hoje é sobre o `Service`. O `Service` é um objeto que permite que você expor uma aplicação para o mundo externo. Ele é responsável por fazer o balanceamento de carga entre os `Pods` que estão sendo expostos e também por fazer a resolução de nomes DNS para os `Pods` que estão sendo expostos.
 Temos diversos tipos de `Services` e iremos falar sobre eles hoje.
@@ -90,7 +90,7 @@ No Kubernetes, um serviço é uma abstração que define um conjunto lógico de 
 
 Agora, o que isso tem a ver com os `StatefulSets`?
 
-Os `StatefulSets` e os `Headless Services` geralmente trabalham juntos no gerenciamento de aplicações stateful. O `Headless Service` é responsável por permitir a comunicação de rede entre os Pods em um `StatefulSet`, enquanto o ` gerencia o deployment e o scaling desses Pods.
+Os `StatefulSets` e os `Headless Services` geralmente trabalham juntos no gerenciamento de aplicações stateful. O `Headless Service` é responsável por permitir a comunicação de rede entre os Pods em um `StatefulSet`, enquanto o `Deployment(confirmar se está correto)` gerencia o deployment e o scaling desses Pods.
 
 Aqui está como eles funcionam juntos:
 
@@ -159,6 +159,8 @@ Para verificar se o `StatefulSet` foi criado, podemos utilizar o comando:
 
 ```bash
 kubectl get statefulset
+```
+```bash
 NAME    READY   AGE
 nginx   3/3     2m38s
 ```
@@ -169,7 +171,8 @@ Caso queira ver com mais detalhes, podemos utilizar o comando:
 
 ```bash
 kubectl describe statefulset nginx
-
+```
+```bash
 Name:               nginx
 Namespace:          default
 CreationTimestamp:  Thu, 18 May 2023 23:44:45 +0200
@@ -216,6 +219,8 @@ Para verificar se os `Pods` foram criados, podemos utilizar o comando:
 
 ```bash
 kubectl get pods
+```
+```bash
 NAME      READY   STATUS    RESTARTS   AGE
 nginx-0   1/1     Running   0          24s
 nginx-1   1/1     Running   0          14s
@@ -256,7 +261,6 @@ Para verificar se o `Headless Service` foi criado, podemos utilizar o comando:
 
 ```bash
 kubectl get service
-
 ```
 
 &nbsp;
@@ -272,53 +276,61 @@ kubectl describe service nginx
 Agora que já temos o `StatefulSet` e o `Headless Service` criados, podemos acessar cada `Pod` individualmente, para isso, vamos utilizar o comando:
 
 ```bash
-kubectl run -it --rm debug --image=busybox --restart=Never -- sh
+kubectl exec -it nginx-2 -- bash
 ```
-
 &nbsp;
+
+Uma vez dentro do container `nginx-2`, vamos utilizar o comando `nslookup`. Para isso instale o `dnsutils` para obter o pacote:
+```bash
+apt update && apt install dnsutils
+```
 
 Agora vamos utilizar o comando `nslookup` para verificar o endereço IP de cada `Pod`, para isso, vamos utilizar o comando:
 
 ```bash
-nslookup nginx-0.nginx
+nslookup nginx-0.nginx #depois, altere o numero 0 para 1 e confirme a saída
 ```
 
 &nbsp;
 
-Agora vamos acessar o `Pod` utilizando o endereço IP, para isso, vamos utilizar o comando:
-
+O resultado deverá ser algo parecido com isso:
 ```bash
-wget -O- http://<endereço-ip-do-pod>
+root@nginx-2:/# nslookup nginx-0.nginx
+;; Got recursion not available from 10.96.0.10
+Server:         10.96.0.10
+Address:        10.96.0.10#53
+
+Name:   nginx-0.nginx.default.svc.cluster.local
+Address: 10.244.2.3
+;; Got recursion not available from 10.96.0.10
 ```
 
+O uso do comando `nslookup` se referindo a nome do `Pod`, neste caso o `nginx-0` significa que a comunicação está acontecendo de acordo com o que solicitamos ao configurar o `Headless Service`, passando o parâmetro `ClusterIP` como `none` :D.
+
 &nbsp;
+
 
 Precisamos mudar a página web de cada `Pod` para que possamos verificar se estamos acessando o `Pod` correto, para isso, vamos utilizar o comando:
 
 ```bash
-echo "Pod 0" > /usr/share/nginx/html/index.html
+kubectl exec -it nginx-2 -- bash
 ```
 
-&nbsp;
-
-Agora vamos acessar o `Pod` novamente, para isso, vamos utilizar o comando:
-
+Crie um conteúdo dentro da raiz do ngix:
 ```bash
-wget -O- http://<endereço-ip-do-pod>
+echo "Pod 2" > /usr/share/nginx/html/index.html
 ```
 
-&nbsp;
-
-A saída do comando deve ser:
-
+Confirme a alteração:
 ```bash
-Connecting to <endereço-ip-do-pod>:80 (<endereço-ip-do-pod>:80)
-Pod 0
+curl localhost
+```
+```bash
+root@nginx-2:/# Pod 2
 ```
 
 &nbsp;
-
-Caso queira, você pode fazer o mesmo para os outros `Pods`, basta mudar o número do `Pod` no comando `nslookup` e no comando `echo`.
+Repita o mesmo processo para os outros `Pods`, basta mudar o número do `Pod` no comando `echo` e depois utilizar o `nslookup` ára consultar os IPs dos outros `Pods`.
 
 &nbsp;
 
@@ -363,7 +375,7 @@ kubectl delete -f nginx-headless-service.yaml
 Para excluir um `Volume` precisamos utilizar o comando:
 
 ```bash
-kubectl delete pvc www-0
+kubectl delete pvc <o nome do pvc>
 ```
 
 &nbsp;
@@ -383,7 +395,7 @@ Existem quatro tipos principais de Services:
 
 **ClusterIP** (padrão): Expõe o Service em um IP interno no cluster. Este tipo torna o Service acessível apenas dentro do cluster.
 
-**NodePort**: Expõe o Service na mesma porta de cada Node selecionado no cluster usando NAT. Torna o Service acessível de fora do cluster usando <NodeIP>:<NodePort>.
+**NodePort**: Expõe o Service na mesma porta de cada Node selecionado no cluster usando NAT. Torna o Service acessível de fora do cluster usando `<NodeIP:NodePort>`>.
 
 **LoadBalancer**: Cria um balanceador de carga externo no ambiente de nuvem atual (se suportado) e atribui um IP fixo, externo ao cluster, ao Service.
 

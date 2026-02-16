@@ -168,15 +168,30 @@ sudo sysctl --system
 
 Hora de instalar os pacotes do Kubernetes! Coisa linda de ai meu Deus! Aqui vamos nós:
 
+# sugestao baseada na doc https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/ em 22.10.2025
 ```
-sudo apt-get update && sudo apt-get install -y apt-transport-https curl
-
-curl -s https://packages.cloud.google.com/apt/doc/apt-key.gpg | sudo apt-key add -
-
-echo "deb https://apt.kubernetes.io/ kubernetes-xenial main" | sudo tee /etc/apt/sources.list.d/kubernetes.list
+Update the apt package index and install packages needed to use the Kubernetes apt repository:
 
 sudo apt-get update
-sudo apt-get install -y kubelet kubeadm kubectl
+# apt-transport-https may be a dummy package; if so, you can skip that package
+sudo apt-get install -y apt-transport-https ca-certificates curl gnupg
+Download the public signing key for the Kubernetes package repositories. The same signing key is used for all repositories so you can disregard the version in the URL:
+
+# If the folder `/etc/apt/keyrings` does not exist, it should be created before the curl command, read the note below.
+# sudo mkdir -p -m 755 /etc/apt/keyrings
+curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.34/deb/Release.key | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+sudo chmod 644 /etc/apt/keyrings/kubernetes-apt-keyring.gpg # allow unprivileged APT programs to read this keyring
+
+Add the appropriate Kubernetes apt repository. If you want to use Kubernetes version different than v1.34, replace v1.34 with the desired minor version in the command below:
+
+# This overwrites any existing configuration in /etc/apt/sources.list.d/kubernetes.list
+echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.34/deb/ /' | sudo tee /etc/apt/sources.list.d/kubernetes.list
+sudo chmod 644 /etc/apt/sources.list.d/kubernetes.list 
+
+Update apt package index, then install kubectl:
+
+sudo apt-get update
+sudo apt-get install -y kubectl kubeadm kubelet
 
 sudo apt-mark hold kubelet kubeadm kubectl
 ```
@@ -546,13 +561,40 @@ k8s-03   NotReady    <none>          3m   v1.26.3
 
 Agora você já consegue ver que os dois novos nodes foram adicionados ao cluster, porém ainda estão com o status `Not Ready`, pois ainda não instalamos o nosso plugin de rede para que seja possível a comunicação entre os pods. Vamos resolver isso agora. :)
 
-##### Instalando o Weave Net
 
-Agora que o cluster está inicializado, vamos instalar o Weave Net:
+##### Instalando o Calico
+
+Agora que o cluster está inicializado, vamos instalar o Calico:
 
 ```
-$ kubectl apply -f https://github.com/weaveworks/weave/releases/download/v2.8.1/weave-daemonset-k8s.yaml
+$ curl -O -L https://docs.projectcalico.org/manifests/calico.yaml
 ```
+
+&nbsp;
+
+Altere o calico.yaml para o range de ips passado no "kubeadm init".
+Localize a seção calico-config ConfigMap (geralmente sob kube-system) e ajuste:
+
+```
+  - name: CALICO_IPV4POOL_CIDR
+    value: "10.10.0.0/16"
+```
+&nbsp;
+
+Aplique o Calico:
+
+```
+  kubectl apply -f calico.yaml
+```
+&nbsp;
+
+Confirme a configuração do Calico checando o CIDR e o IPPool:
+
+```
+kubectl get crd | grep ippools
+calicoctl get ippool -o wide --allow-version-mismatch
+```
+Você deverá ver uma saída informando "default-ipv4-ippool" com CIDR "10.10.0.0/16"
 
 &nbsp;
 
@@ -578,7 +620,10 @@ k8s-03   Ready    <none>          6m   v1.26.3
 
 &nbsp;
 
-O Weave Net é um plugin de rede que permite que os pods se comuniquem entre si. Ele também permite que os pods se comuniquem com o mundo externo, como outros clusters ou a Internet. 
+##### O que é o CALICO?
+
+O plugin Calico é uma solução de rede e segurança de código aberto para plataformas como o Kubernetes, que fornece conectividade entre contêineres e aplica políticas de segurança. Ele gerencia endereços IP para pods, permite a comunicação de forma segura e escalável entre nós do cluster, e oferece controle granular sobre o tráfego de rede.
+
 Quando o Kubernetes é instalado, ele resolve vários problemas por si só, porém quando o assunto é a comunicação entre os pods, ele não resolve. Por isso, precisamos instalar um plugin de rede para resolver esse problema.
 
 ##### O que é o CNI?
@@ -605,13 +650,13 @@ Agora, qual você deverá escolher? A resposta é simples: o que melhor se adequ
 
 Minha dica, procure não ficar inventando muita moda, tenta utilizar os que são já validados e bem aceitos pela comunidade, como o Weave Net, Calico, Flannel, etc. 
 
-O meu preferido é o `Weave Net` pela simplicidade de instalação e os recursos oferecidos.
+O meu preferido é o `Weave Net` pela simplicidade de instalação e os recursos oferecidos, mas infelizmente o projeto foi arquivado.
 
-Um cara que eu tenho gostado bastante é o `Cilium`, ele é bem completo e tem uma comunidade bem ativa, além de utilizar o BPF, que é um assunto super quente no mundo Kubernetes!
+Um cara que eu tenho gostado bastante é o `Cilium`, ele é bem completo e tem uma comunidade bem ativa, além de utilizar o BPF, que é um assunto super quente no mundo Kubernetes! 
 
 &nbsp;
 
-Pronto, já temos o nosso cluster inicializado e o Weave Net instalado. Agora, vamos criar um Deployment para testar a comunicação entre os Pods.
+Pronto, já temos o nosso cluster inicializado e o Calico instalado. Agora, vamos criar um Deployment para testar a comunicação entre os Pods.
 
 ```bash
 kubectl create deployment nginx --image=nginx --replicas 3
